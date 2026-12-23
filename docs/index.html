@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>现场排错知识库</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --mark-bg: #fef08a;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.22);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+      min-height: 100%;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      color: #ffffff;
+      padding: 20px 16px 22px;
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .search-bar-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(244, 246, 249, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .search-bar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+      width: 18px;
+      height: 18px;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 42px 0 42px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .clear-btn.visible {
+      display: inline-flex;
+    }
+
+    .clear-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .filters-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-select {
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      min-width: 0;
+    }
+
+    .filter-select:focus {
+      border-color: var(--primary);
+    }
+
+    .reset-btn {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .hot-tags-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .hot-tags-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .hot-tags-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .tag-chip:hover {
+      border-color: var(--primary-border);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tag-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px 16px 48px;
+    }
+
+    .result-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cards-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .issue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+    }
+
+    .issue-card:hover {
+      border-color: var(--primary-border);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .badge-id {
+      background: #0f172a;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-cat {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .badge-status {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .card-date {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .meta-item strong {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .card-snippets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .snippet-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .snippet-box.solution-preview {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .snippet-label {
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-tag {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    mark {
+      background: var(--mark-bg);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    /* Modal / Detail Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .modal-title {
+      margin: 6px 0 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .modal-close {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 18px 20px 24px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .detail-meta-grid div strong {
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-right: 4px;
+    }
+
+    .section-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+
+    .section-card.solution {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .section-card.tips {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .section-heading {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-card.solution .section-heading {
+      color: var(--success-text);
+    }
+
+    .section-card.tips .section-heading {
+      color: var(--warn-text);
+    }
+
+    .md-content {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .md-content p {
+      margin: 0 0 8px;
+    }
+
+    .md-content p:last-child,
+    .md-content ul:last-child,
+    .md-content ol:last-child {
+      margin-bottom: 0;
+    }
+
+    .md-content ul, .md-content ol {
+      margin: 4px 0 8px;
+      padding-left: 20px;
+    }
+
+    .md-content li {
+      margin: 4px 0;
+    }
+
+    .md-content code {
+      background: rgba(15, 23, 42, 0.07);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 680px) {
+      .header {
+        padding: 16px 14px 18px;
+      }
+
+      .brand-title {
+        font-size: 19px;
+      }
+
+      .filters-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .card-snippets {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-backdrop {
+        padding: 0;
+        align-items: flex-end;
+      }
+
+      .modal {
+        max-height: 92vh;
+        border-radius: 16px 16px 0 0;
+      }
+
+      .modal-footer {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div>
+        <h1 class="brand-title">现场排错知识库</h1>
+        <p class="brand-subtitle">快速检索历史故障现象、排查原因与解决方案</p>
+      </div>
+      <div class="header-stats">
+        <span class="stat-pill" id="statTotal">共 0 条记录</span>
+        <span class="stat-pill" id="statUpdated">更新时间：—</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="search-bar-wrap">
+    <div class="search-bar-inner">
+      <div class="search-input-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="输入关键词搜索（如：相机掉线、3U主机、丢帧、1MB… 支持空格多词）"
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="clear-btn" type="button" aria-label="清空搜索">&times;</button>
+      </div>
+
+      <div class="filters-row">
+        <select id="categoryFilter" class="filter-select" aria-label="按分类筛选">
+          <option value="">全部分类</option>
+        </select>
+        <select id="equipmentFilter" class="filter-select" aria-label="按设备型号筛选">
+          <option value="">全部设备型号</option>
+        </select>
+        <button id="resetFiltersBtn" class="reset-btn" type="button">重置</button>
+      </div>
+
+      <div class="hot-tags-row" id="hotTagsRow"></div>
+    </div>
+  </section>
+
+  <main class="main">
+    <div class="result-bar">
+      <span id="resultCount">正在加载数据…</span>
+      <span id="shareQueryHint"></span>
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="badges" id="modalBadges"></div>
+          <h2 class="modal-title" id="modalTitle"></h2>
+        </div>
+        <button id="modalCloseBtn" class="modal-close" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button id="copyLinkBtn" class="btn" type="button">复制本条链接</button>
+        <button id="copySolutionBtn" class="btn btn-primary" type="button">复制原因与解决方案</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data/issues.js"></script>
+  <script>
+    (function () {
+      const data = window.ISSUES_DATA || { generatedAt: '—', total: 0, issues: [] };
+      const allIssues = Array.isArray(data.issues) ? data.issues : [];
+
+      const els = {
+        statTotal: document.getElementById('statTotal'),
+        statUpdated: document.getElementById('statUpdated'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        categoryFilter: document.getElementById('categoryFilter'),
+        equipmentFilter: document.getElementById('equipmentFilter'),
+        resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+        hotTagsRow: document.getElementById('hotTagsRow'),
+        resultCount: document.getElementById('resultCount'),
+        cardsGrid: document.getElementById('cardsGrid'),
+        modalBackdrop: document.getElementById('modalBackdrop'),
+        modalBadges: document.getElementById('modalBadges'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalBody: document.getElementById('modalBody'),
+        modalCloseBtn: document.getElementById('modalCloseBtn'),
+        copyLinkBtn: document.getElementById('copyLinkBtn'),
+        copySolutionBtn: document.getElementById('copySolutionBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      const state = {
+        query: '',
+        category: '',
+        equipment: '',
+        tag: '',
+        activeIssue: null
+      };
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function getQueryTerms() {
+        return state.query
+          .trim()
+          .toLowerCase()
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      function highlightText(raw) {
+        const escaped = escapeHtml(raw);
+        const terms = getQueryTerms();
+        if (!terms.length) return escaped;
+        const pattern = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi');
+        return escaped.replace(pattern, '<mark>$1</mark>');
+      }
+
+      function renderInlineMarkdown(text) {
+        let html = highlightText(text);
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+        return html;
+      }
+
+      function renderMarkdown(md) {
+        if (!md) return '<p>暂无记录</p>';
+        const lines = md.replace(/\r\n/g, '\n').split('\n');
+        const out = [];
+        let listType = null;
+
+        const closeList = () => {
+          if (listType) {
+            out.push(`</${listType}>`);
+            listType = null;
+          }
+        };
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) {
+            closeList();
+            continue;
+          }
+
+          const ulMatch = line.match(/^[-*+]\s+(.+)$/);
+          const olMatch = line.match(/^\d+\.\s+(.+)$/);
+
+          if (ulMatch) {
+            if (listType !== 'ul') {
+              closeList();
+              listType = 'ul';
+              out.push('<ul>');
+            }
+            out.push(`<li>${renderInlineMarkdown(ulMatch[1])}</li>`);
+          } else if (olMatch) {
+            if (listType !== 'ol') {
+              closeList();
+              listType = 'ol';
+              out.push('<ol>');
+            }
+            out.push(`<li>${renderInlineMarkdown(olMatch[1])}</li>`);
+          } else {
+            closeList();
+            out.push(`<p>${renderInlineMarkdown(line)}</p>`);
+          }
+        }
+
+        closeList();
+        return out.join('');
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          els.toast.classList.remove('show');
+        }, 2000);
+      }
+
+      function initOptions() {
+        els.statTotal.textContent = `共 ${allIssues.length} 条记录`;
+        els.statUpdated.textContent = `更新：${data.generatedAt || '—'}`;
+
+        const categories = [...new Set(allIssues.map((i) => i.category).filter(Boolean))];
+        const equipments = [...new Set(allIssues.map((i) => i.equipment).filter(Boolean))];
+
+        const fillSelect = (selectEl, items) => {
+          items.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = item;
+            opt.textContent = item;
+            selectEl.appendChild(opt);
+          });
+        };
+
+        fillSelect(els.categoryFilter, categories);
+        fillSelect(els.equipmentFilter, equipments);
+
+        const tagCounts = new Map();
+        allIssues.forEach((issue) => {
+          (issue.tags || []).forEach((tag) => {
+            tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+          });
+        });
+
+        const topTags = [...tagCounts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 14)
+          .map(([tag]) => tag);
+
+        if (topTags.length) {
+          els.hotTagsRow.innerHTML =
+            '<span class="hot-tags-label">常用标签：</span>' +
+            topTags
+              .map(
+                (t) =>
+                  `<button class="tag-chip" type="button" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`
+              )
+              .join('');
+        }
+      }
+
+      function filterIssues() {
+        const terms = getQueryTerms();
+        return allIssues.filter((issue) => {
+          if (state.category && issue.category !== state.category) return false;
+          if (state.equipment && issue.equipment !== state.equipment) return false;
+          if (state.tag && !(issue.tags || []).includes(state.tag)) return false;
+          if (terms.length) {
+            return terms.every((t) => issue.searchText.includes(t));
+          }
+          return true;
+        });
+      }
+
+      function renderCards() {
+        const matched = filterIssues();
+        els.clearSearchBtn.classList.toggle('visible', Boolean(state.query));
+
+        document.querySelectorAll('.tag-chip').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tag === state.tag);
+        });
+
+        const hasFilter = Boolean(
+          state.query || state.category || state.equipment || state.tag
+        );
+        els.resultCount.textContent = hasFilter
+          ? `筛选命中 ${matched.length} / ${allIssues.length} 条记录`
+          : `显示全部 ${matched.length} 条记录（点击卡片查看完整排查与方案）`;
+
+        if (!matched.length) {
+          els.cardsGrid.innerHTML = `
+            <div class="empty-state">
+              <h3>没有找到匹配的历史记录</h3>
+              <p>可以尝试减少关键词、切换筛选条件，或使用更简短的症状词（如「掉线」「丢帧」「显卡」）。</p>
+            </div>
+          `;
+          return;
+        }
+
+        els.cardsGrid.innerHTML = matched
+          .map((issue) => {
+            const equipmentText = issue.equipment || '未注明';
+            const tagsHtml = (issue.tags || [])
+              .map((t) => `<span class="mini-tag">${highlightText(t)}</span>`)
+              .join('');
+
+            return `
+              <article class="issue-card" data-id="${escapeHtml(issue.id)}" tabindex="0">
+                <div class="card-top">
+                  <div class="badges">
+                    <span class="badge badge-id">${highlightText(issue.id)}</span>
+                    <span class="badge badge-cat">${escapeHtml(issue.category)}</span>
+                    <span class="badge badge-status">${escapeHtml(issue.status)}</span>
+                  </div>
+                  <span class="card-date">${escapeHtml(issue.date)}</span>
+                </div>
+                <h3 class="card-title">${highlightText(issue.title)}</h3>
+                <div class="card-meta">
+                  <span class="meta-item"><strong>设备：</strong>${highlightText(equipmentText)}</span>
+                </div>
+                <div class="card-snippets">
+                  <div class="snippet-box">
+                    <span class="snippet-label">现象：</span>${highlightText(issue.phenomenonSummary)}
+                  </div>
+                  <div class="snippet-box solution-preview">
+                    <span class="snippet-label">方案：</span>${highlightText(issue.solutionSummary)}
+                  </div>
+                </div>
+                <div class="card-tags">${tagsHtml}</div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function openIssueModal(issue, pushHash = true) {
+        if (!issue) return;
+        state.activeIssue = issue;
+
+        els.modalBadges.innerHTML = `
+          <span class="badge badge-id">${escapeHtml(issue.id)}</span>
+          <span class="badge badge-cat">${escapeHtml(issue.category)}</span>
+          <span class="badge badge-status">${escapeHtml(issue.status)}</span>
+        `;
+        els.modalTitle.innerHTML = highlightText(issue.title);
+
+        const sectionsHtml = [
+          `
+          <div class="detail-meta-grid">
+            <div><strong>记录日期：</strong>${escapeHtml(issue.date || '—')}</div>
+            <div><strong>设备型号：</strong>${highlightText(issue.equipment || '未注明')}</div>
+            <div style="grid-column: 1 / -1;"><strong>关键词：</strong>${(issue.tags || []).map((t) => `<span class="mini-tag" style="margin-right:4px;">${highlightText(t)}</span>`).join('') || '—'}</div>
+          </div>
+          `,
+          `
+          <div class="section-card">
+            <h4 class="section-heading">问题现象</h4>
+            <div class="md-content">${renderMarkdown(issue.phenomenon)}</div>
+          </div>
+          `,
+          `
+          <div class="section-card">
+            <h4 class="section-heading">排查与原因分析</h4>
+            <div class="md-content">${renderMarkdown(issue.cause)}</div>
+          </div>
+          `,
+          `
+          <div class="section-card solution">
+            <h4 class="section-heading">解决方案</h4>
+            <div class="md-content">${renderMarkdown(issue.solution)}</div>
+          </div>
+          `
+        ];
+
+        if (issue.tips) {
+          sectionsHtml.push(`
+            <div class="section-card tips">
+              <h4 class="section-heading">排查要点（复用提示）</h4>
+              <div class="md-content">${renderMarkdown(issue.tips)}</div>
+            </div>
+          `);
+        }
+
+        (issue.extraSections || []).forEach((sec) => {
+          sectionsHtml.push(`
+            <div class="section-card">
+              <h4 class="section-heading">${escapeHtml(sec.heading)}</h4>
+              <div class="md-content">${renderMarkdown(sec.content)}</div>
+            </div>
+          `);
+        });
+
+        els.modalBody.innerHTML = sectionsHtml.join('');
+        els.modalBackdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+
+        if (pushHash && location.hash !== `#${issue.id}`) {
+          history.replaceState(null, '', `#${issue.id}`);
+        }
+      }
+
+      function closeIssueModal(clearHash = true) {
+        state.activeIssue = null;
+        els.modalBackdrop.classList.remove('open');
+        document.body.style.overflow = '';
+        if (clearHash && location.hash) {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast(successMsg);
+        } catch (err) {
+          showToast('复制失败，请手动选中复制');
+        }
+      }
+
+      function syncFromUrl() {
+        const params = new URLSearchParams(location.search);
+        const q = params.get('q');
+        if (q) {
+          state.query = q;
+          els.searchInput.value = q;
+        }
+        renderCards();
+
+        const hashId = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+        if (hashId) {
+          const found = allIssues.find((i) => i.id.toLowerCase() === hashId.toLowerCase());
+          if (found) openIssueModal(found, false);
+        }
+      }
+
+      // Event bindings
+      els.searchInput.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        renderCards();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.query = '';
+        els.searchInput.value = '';
+        els.searchInput.focus();
+        renderCards();
+      });
+
+      els.categoryFilter.addEventListener('change', (e) => {
+        state.category = e.target.value;
+        renderCards();
+      });
+
+      els.equipmentFilter.addEventListener('change', (e) => {
+        state.equipment = e.target.value;
+        renderCards();
+      });
+
+      els.resetFiltersBtn.addEventListener('click', () => {
+        state.query = '';
+        state.category = '';
+        state.equipment = '';
+        state.tag = '';
+        els.searchInput.value = '';
+        els.categoryFilter.value = '';
+        els.equipmentFilter.value = '';
+        renderCards();
+      });
+
+      els.hotTagsRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tag-chip');
+        if (!btn) return;
+        const clickedTag = btn.dataset.tag;
+        state.tag = state.tag === clickedTag ? '' : clickedTag;
+        renderCards();
+      });
+
+      els.cardsGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('.issue-card');
+        if (!card) return;
+        const issue = allIssues.find((i) => i.id === card.dataset.id);
+        openIssueModal(issue);
+      });
+
+      els.cardsGrid.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const card = e.target.closest('.issue-card');
+        if (!card) return;
+        e.preventDefault();
+        const issue = allIssues.find((i) => i.id === card.dataset.id);
+        openIssueModal(issue);
+      });
+
+      els.modalCloseBtn.addEventListener('click', () => closeIssueModal());
+
+      els.modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === els.modalBackdrop) closeIssueModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.activeIssue) {
+          closeIssueModal();
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        const hashId = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+        if (!hashId) {
+          closeIssueModal(false);
+          return;
+        }
+        const found = allIssues.find((i) => i.id.toLowerCase() === hashId.toLowerCase());
+        if (found) openIssueModal(found, false);
+      });
+
+      els.copyLinkBtn.addEventListener('click', () => {
+        if (!state.activeIssue) return;
+        const url = `${location.origin && location.origin !== 'null' ? location.origin + location.pathname : location.href.split('#')[0]}#${state.activeIssue.id}`;
+        copyText(url, '已复制本条记录链接');
+      });
+
+      els.copySolutionBtn.addEventListener('click', () => {
+        const i = state.activeIssue;
+        if (!i) return;
+        const text = [
+          `【${i.id}】${i.title}`,
+          i.equipment ? `设备型号：${i.equipment}` : '',
+          `现象：${i.phenomenonSummary}`,
+          `原因：\n${i.cause}`,
+          `解决方案：\n${i.solution}`
+        ]
+          .filter(Boolean)
+          .join('\n');
+        copyText(text, '已复制原因与解决方案');
+      });
+
+      initOptions();
+      syncFromUrl();
+    })();
+  </script>
+</body>
+</html>
